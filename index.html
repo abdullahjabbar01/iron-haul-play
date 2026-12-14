@@ -17,12 +17,35 @@
     const file = files[decodeURIComponent(url.pathname.split('/').pop())];
     if (!file) return fetchAsset(resource, options);
     let current = 0;
+    async function downloadPart(index) {
+      const part = new URL(file.parts[index], directory);
+      for (let attempt = 0; ; attempt++) {
+        try {
+          const response = await fetchAsset(part, options);
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          const bytes = new Uint8Array(await response.arrayBuffer());
+          if (!bytes.length) throw new Error('Empty game file');
+          return bytes;
+        } catch (error) {
+          if (attempt >= 4 || options?.signal?.aborted) return { error };
+          await new Promise(resolve => setTimeout(resolve, 750 * (2 ** attempt)));
+        }
+      }
+    }
+    const queue = [];
     const body = new ReadableStream({
       async pull(controller) {
         if (current === file.parts.length) { controller.close(); return; }
-        const response = await fetchAsset(new URL(file.parts[current++], directory), options);
-        if (!response.ok) throw new Error('Game file failed to download. Reload to retry.');
-        controller.enqueue(new Uint8Array(await response.arrayBuffer()));
+        while (queue.length < 3 && current + queue.length < file.parts.length)
+          queue.push(downloadPart(current + queue.length));
+        const bytes = await queue.shift();
+        if (bytes.error) {
+          document.getElementById('unity-loading-container').textContent =
+            'Download interrupted. Check your connection and reload the page.';
+          throw bytes.error;
+        }
+        current++;
+        controller.enqueue(bytes);
       }
     });
     return Promise.resolve(new Response(body, {
