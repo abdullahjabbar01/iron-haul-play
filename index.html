@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <title>Unity Web Player | Iron Haul US Truck Simulator</title>
+    <title>Play Iron Haul</title>
     <link rel="shortcut icon" href="TemplateData/favicon.ico">
     <link rel="stylesheet" href="TemplateData/style.css">
   <script>
@@ -140,8 +140,8 @@
 
       } else {
         // Desktop style: Render the game canvas container in a window that can be maximized to fullscreen:
-        fullscreenContainer.style.width = "960px";
-        fullscreenContainer.style.height = "600px";
+        fullscreenContainer.style.width = "min(960px, 100vw, calc((100dvh - 38px) * 1.6))";
+        fullscreenContainer.style.aspectRatio = "960 / 600";
       }
 
 
